@@ -6,6 +6,8 @@ import { useDropzone } from 'react-dropzone'
 import { cn } from '@/lib/utils'
 import { X } from 'lucide-react'
 import BoundingBox from './bounding-box'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Player } from '@lottiefiles/react-lottie-player'
 
 export default function Dropzone({
   status,
@@ -74,58 +76,82 @@ export default function Dropzone({
 
   return (
     <>
-      <div
+      <motion.div
         {...getRootProps({
-          className: className
+          className: cn(className, 'dropzone')
         })}
+        whileHover={{
+          scale: 1.02,
+          boxShadow: '0 0 0 10px rgba(99,102,241,0.08)'
+        }}
+        transition={{ type: 'spring', stiffness: 300 }}
       >
         <input {...getInputProps({ name: 'file' })} />
         <div className='flex flex-col items-center justify-center gap-4'>
           {isDragActive ? (
-            <p>Drop the files here ...</p>
+            <p className='text-indigo-600 font-medium'>Drop the files here ...</p>
           ) : (
-            <p>Drag & drop files here, or click to select files</p>
+            <p className='text-gray-500'>
+              Drag & drop files here, or{' '}
+              <span className='text-indigo-600 underline'>click to select files</span>
+            </p>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Preview */}
       <section className='mt-6'>
-        {files.length > 0 && (
-          <div className='relative h-[500px] rounded-lg shadow-lg'>
-            <Image
-              src={files[0].preview}
-              alt={files[0].name}
-              width={100}
-              height={100}
-              onLoad={() => {
-                URL.revokeObjectURL(files[0].preview)
-              }}
-              className={cn(
-                'h-full w-full rounded-lg object-cover',
-                status !== 'complete' && 'animate-pulse'
-              )}
-            />
-
-            {result &&
-              result.map((object: any, index: number) => (
-                <BoundingBox key={index} object={object} />
-              ))}
-
-            <button
-              type='button'
-              className='absolute -right-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-rose-400 bg-rose-400 text-white transition-colors hover:bg-white hover:text-rose-400'
-              onClick={() => remove()}
+        <AnimatePresence>
+          {files.length > 0 && (
+            <motion.div
+              className='relative h-[400px] rounded-2xl shadow-lg bg-white uploaded-preview'
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ duration: 0.5 }}
             >
-              <X strokeWidth={1.5} className='h-5 w-5' />
-            </button>
-            {status !== 'complete' && (
-              <div className='absolute inset-0 flex items-center justify-center rounded-lg bg-black/50 text-xl font-semibold text-white'>
-                Detecting Objects...
-              </div>
-            )}
-          </div>
-        )}
+              <Image
+                src={files[0].preview}
+                alt={files[0].name}
+                fill
+                style={{ objectFit: 'cover' }}
+                onLoad={() => {
+                  URL.revokeObjectURL(files[0].preview)
+                }}
+                className={cn(
+                  'rounded-2xl object-cover',
+                  status !== 'complete' && 'animate-pulse'
+                )}
+              />
+
+              {result &&
+                result.map((object: any, index: number) => (
+                  <BoundingBox key={index} object={object} />
+                ))}
+
+              <button
+                type='button'
+                className='absolute -right-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-rose-400 bg-rose-400 text-white transition-colors hover:bg-white hover:text-rose-400'
+                onClick={() => remove()}
+              >
+                <X strokeWidth={1.5} className='h-5 w-5' />
+              </button>
+              {status !== 'complete' && (
+                <div className='absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/50 text-xl font-semibold text-white'>
+                  <Player
+                    src='https://assets3.lottiefiles.com/packages/lf20_zrqthn6o.json'
+                    background='transparent'
+                    speed={1}
+                    style={{ width: 120, height: 120 }}
+                    loop
+                    autoplay
+                  />
+                  Detecting Objects...
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {rejected.length > 0 && (
           <div>
